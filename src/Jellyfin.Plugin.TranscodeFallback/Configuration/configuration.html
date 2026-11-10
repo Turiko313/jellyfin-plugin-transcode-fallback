@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html><head><title>Transcode Fallback</title></head><body>
+<div id="TranscodeFallbackConfigPage" data-role="page" class="page type-interior pluginConfigurationPage">
+  <div data-role="content"><div class="content-primary">
+    <form id="TranscodeFallbackConfigForm">
+      <h2>Repli après erreur de lecture</h2>
+      <p>Android TV : lecture normale, puis réencodage HEVC/AAC après une première erreur si le client annonce le HEVC, puis H.264/AAC après une nouvelle erreur. Les droits de lecture et les limites de débit restent appliqués par Jellyfin.</p>
+      <p>GPU obligatoire : lorsque le plugin est actif, les encodages vidéo de lecture en continu passant par Jellyfin doivent utiliser NVIDIA NVENC. Une commande vidéo logicielle est refusée avant lancement de FFmpeg. La copie directe des flux et le traitement audio restent autorisés.</p>
+      <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="tfEnabled"><span>Activer le repli</span></label>
+      <div class="inputContainer"><label class="inputLabel" for="tfUsers">Utilisateurs (séparés par des virgules)</label><input is="emby-input" id="tfUsers"><div class="fieldDescription">Vide : tous les utilisateurs.</div></div>
+      <div class="inputContainer"><label class="inputLabel" for="tfClients">Applications (noms exacts, séparés par des virgules)</label><input is="emby-input" id="tfClients"><div class="fieldDescription">Conserver Jellyfin Android TV : les indicateurs de nouvelle tentative sont propres à cette application.</div></div>
+      <div class="inputContainer"><label class="inputLabel" for="tfDevices">Identifiants d’appareils (séparés par des virgules)</label><input is="emby-input" id="tfDevices"><div class="fieldDescription">Vide : tous les appareils des applications sélectionnées.</div></div>
+      <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="tfHevc"><span>Essayer le HEVC avant le H.264</span></label>
+      <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="tfStereo"><span>Audio stéréo lors du dernier essai H.264</span></label>
+      <button is="emby-button" type="submit" class="raised button-submit block"><span>Enregistrer</span></button>
+    </form>
+  </div></div>
+  <script type="text/javascript">
+    (function () {
+      const id = '6cae1c8f-d42b-4547-9d77-016426be481e';
+      const page = document.querySelector('#TranscodeFallbackConfigPage');
+      const field = name => page.querySelector('#tf' + name);
+      const list = value => value.split(',').map(x => x.trim()).filter(Boolean);
+      page.addEventListener('pageshow', async function () {
+        Dashboard.showLoadingMsg();
+        try {
+          const c = await ApiClient.getPluginConfiguration(id);
+          field('Enabled').checked = c.Enabled;
+          field('Users').value = (c.AllowedUserNames || []).join(', ');
+          field('Clients').value = (c.AllowedClientNames || []).join(', ');
+          field('Devices').value = (c.AllowedDeviceIds || []).join(', ');
+          field('Hevc').checked = c.PreferHevcOnFirstRetry;
+          field('Stereo').checked = c.DownmixOnFinalRetry;
+        } finally { Dashboard.hideLoadingMsg(); }
+      });
+      page.querySelector('form').addEventListener('submit', async function (event) {
+        event.preventDefault();
+        Dashboard.showLoadingMsg();
+        try {
+          const c = await ApiClient.getPluginConfiguration(id);
+          c.Enabled = field('Enabled').checked;
+          c.AllowedUserNames = list(field('Users').value);
+          c.AllowedClientNames = list(field('Clients').value);
+          c.AllowedDeviceIds = list(field('Devices').value);
+          if (c.AllowedClientNames.length === 0) throw new Error('Indiquer au moins une application.');
+          c.PreferHevcOnFirstRetry = field('Hevc').checked;
+          c.DownmixOnFinalRetry = field('Stereo').checked;
+          const result = await ApiClient.updatePluginConfiguration(id, c);
+          Dashboard.processPluginConfigurationUpdateResult(result);
+        } catch (error) { Dashboard.alert(error.message || 'Enregistrement impossible.'); }
+        finally { Dashboard.hideLoadingMsg(); }
+      });
+    })();
+  </script>
+</div></body></html>

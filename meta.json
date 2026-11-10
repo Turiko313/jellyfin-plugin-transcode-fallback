@@ -1,0 +1,16 @@
+{
+  "category": "Playback",
+  "changelog": "Reprise Android TV HEVC puis H.264 ; encodage vidéo NVENC obligatoire.",
+  "description": "Réencodage progressif après erreur de lecture Android TV, pour tous les utilisateurs. Garde-fou NVENC avant le lancement de FFmpeg.",
+  "guid": "6cae1c8f-d42b-4547-9d77-016426be481e",
+  "name": "Transcode Fallback",
+  "overview": "Reprise de lecture Android TV sur GPU NVIDIA.",
+  "owner": "Turiko313",
+  "targetAbi": "12.4.0.0",
+  "timestamp": "2026-11-10T20:00:00Z",
+  "version": "0.1.0.0",
+  "status": "Active",
+  "autoUpdate": false,
+  "imagePath": "",
+  "assemblies": ["Jellyfin.Plugin.TranscodeFallback.dll"]
+}
