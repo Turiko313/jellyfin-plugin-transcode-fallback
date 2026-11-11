@@ -12,6 +12,12 @@
       <div class="inputContainer"><label class="inputLabel" for="tfDevices">Identifiants d’appareils (séparés par des virgules)</label><input is="emby-input" id="tfDevices"><div class="fieldDescription">Vide : tous les appareils des applications sélectionnées.</div></div>
       <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="tfHevc"><span>Essayer le HEVC avant le H.264</span></label>
       <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="tfStereo"><span>Audio stéréo lors du dernier essai H.264</span></label>
+      <h2>Qualité NVENC et repli automatique</h2>
+      <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="tfAdaptive"><span>Piloter le préréglage NVENC et relancer automatiquement les flux HLS MPEG-TS trop lents</span></label>
+      <p>Départ en P5, puis P4 → P3 → P2 → P1 si nécessaire. Chaque relance reprend au segment demandé et peut provoquer une brève coupure. Le palier reste abaissé pour cette session. Les pauses et une avance d’encodage de 20 secondes ou plus sont ignorées. La relance automatique concerne les fichiers en HLS MPEG-TS ; les autres flux utilisent le préréglage initial sans cette relance.</p>
+      <div class="inputContainer"><label class="inputLabel" for="tfInitial">Préréglage initial (1 à 5)</label><input is="emby-input" type="number" min="1" max="5" id="tfInitial" required></div>
+      <div class="inputContainer"><label class="inputLabel" for="tfSpeed">Vitesse minimale (× temps réel)</label><input is="emby-input" type="number" min="0.5" max="2" step="0.05" id="tfSpeed" required></div>
+      <div class="inputContainer"><label class="inputLabel" for="tfSlowSeconds">Ralentissement durable (secondes, de 10 à 120)</label><input is="emby-input" type="number" min="10" max="120" id="tfSlowSeconds" required><div class="fieldDescription">Les dix premières secondes de chaque encodage sont ignorées. Ensuite, la vitesse est observée par fenêtres d’au moins cinq secondes.</div></div>
       <button is="emby-button" type="submit" class="raised button-submit block"><span>Enregistrer</span></button>
     </form>
   </div></div>
@@ -31,6 +37,10 @@
           field('Devices').value = (c.AllowedDeviceIds || []).join(', ');
           field('Hevc').checked = c.PreferHevcOnFirstRetry;
           field('Stereo').checked = c.DownmixOnFinalRetry;
+          field('Adaptive').checked = c.EnableAdaptivePresets ?? true;
+          field('Initial').value = c.InitialNvencPreset ?? 5;
+          field('Speed').value = c.MinimumEncodeSpeed ?? 1.05;
+          field('SlowSeconds').value = c.SlowEncodeSeconds ?? 15;
         } finally { Dashboard.hideLoadingMsg(); }
       });
       page.querySelector('form').addEventListener('submit', async function (event) {
@@ -45,6 +55,10 @@
           if (c.AllowedClientNames.length === 0) throw new Error('Indiquer au moins une application.');
           c.PreferHevcOnFirstRetry = field('Hevc').checked;
           c.DownmixOnFinalRetry = field('Stereo').checked;
+          c.EnableAdaptivePresets = field('Adaptive').checked;
+          c.InitialNvencPreset = Number(field('Initial').value);
+          c.MinimumEncodeSpeed = Number(field('Speed').value);
+          c.SlowEncodeSeconds = Number(field('SlowSeconds').value);
           const result = await ApiClient.updatePluginConfiguration(id, c);
           Dashboard.processPluginConfigurationUpdateResult(result);
         } catch (error) { Dashboard.alert(error.message || 'Enregistrement impossible.'); }

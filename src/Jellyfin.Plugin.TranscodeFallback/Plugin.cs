@@ -20,7 +20,7 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public override string Name => "Transcode Fallback";
 
     public override string Description =>
-        "Réencodage progressif HEVC puis H.264 après les erreurs de lecture Android TV.";
+        "Reprise Android TV ; qualité NVENC P5 avec repli automatique P4 → P3 → P2 → P1 pour les fichiers HLS MPEG-TS trop lents.";
 
     public IEnumerable<PluginPageInfo> GetPages()
     {

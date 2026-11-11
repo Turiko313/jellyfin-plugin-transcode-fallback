@@ -8,9 +8,10 @@ namespace Jellyfin.Plugin.TranscodeFallback.Gpu;
 public sealed class GpuOnlyTranscodeManager(
     ITranscodeManager inner,
     IFallbackConfiguration configuration,
-    ILogger<GpuOnlyTranscodeManager> logger) : ITranscodeManager
+    ILogger<GpuOnlyTranscodeManager> logger,
+    AdaptivePresetManager? presets = null) : ITranscodeManager
 {
-    public Task<TranscodingJob> StartFfMpeg(StreamState state, string outputPath, string commandLineArguments,
+    public async Task<TranscodingJob> StartFfMpeg(StreamState state, string outputPath, string commandLineArguments,
         Guid userId, TranscodingJobType transcodingJobType, CancellationTokenSource cancellationTokenSource,
         string? workingDirectory = null)
     {
@@ -23,8 +24,11 @@ public sealed class GpuOnlyTranscodeManager(
                 throw;
             }
         }
-        return inner.StartFfMpeg(state, outputPath, commandLineArguments, userId, transcodingJobType,
-            cancellationTokenSource, workingDirectory);
+        var plan = presets?.Plan(state, outputPath, commandLineArguments, transcodingJobType);
+        var job = await inner.StartFfMpeg(state, outputPath, plan?.Arguments ?? commandLineArguments, userId, transcodingJobType,
+            cancellationTokenSource, workingDirectory).ConfigureAwait(false);
+        if (plan is not null) presets!.Track(plan, job);
+        return job;
     }
 
     public TranscodingJob? GetTranscodingJob(string playSessionId) => inner.GetTranscodingJob(playSessionId);

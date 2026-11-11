@@ -17,4 +17,12 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     public bool PreferHevcOnFirstRetry { get; set; } = true;
 
     public bool DownmixOnFinalRetry { get; set; } = true;
+
+    public bool EnableAdaptivePresets { get; set; } = true;
+
+    public int InitialNvencPreset { get; set; } = 5;
+
+    public double MinimumEncodeSpeed { get; set; } = 1.05;
+
+    public int SlowEncodeSeconds { get; set; } = 15;
 }

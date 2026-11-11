@@ -12,6 +12,16 @@ Les indicateurs de nouvelle tentative sont ceux de Jellyfin Android TV 0.19.10. 
 
 Le profil du client est cloné pour chaque requête. Les droits de l'utilisateur, les limites de débit et l'autorisation de transcoder restent contrôlés par Jellyfin. Les deux copies de flux sont désactivées pendant la reprise : un simple remux du fichier défaillant ne suffit plus.
 
+## Qualité P5 et repli progressif (version 0.2)
+
+Le plugin pilote le préréglage des encodages vidéo NVENC : **P5 au départ**, puis **P4 → P3 → P2 → P1** si l'encodage ne tient pas le temps réel. Le débit, la définition, le codec et les réglages audio sont conservés lors d'un changement de préréglage. Ce pilotage remplace le préréglage global Jellyfin pour ces commandes NVENC ; il peut être désactivé dans la page du plugin.
+
+La surveillance mesure le temps de vidéo encodé par seconde réelle sur des fenêtres d'au moins cinq secondes. Valeurs par défaut : dix secondes de démarrage ignorées, puis vitesse inférieure à **1,05×** pendant au moins **15 secondes**. La pause utilisateur et une avance d'encodage de vingt secondes ou plus réinitialisent la détection, pour ne pas confondre la limitation volontaire de Jellyfin avec un manque de puissance.
+
+La relance automatique concerne les **fichiers vidéo en HLS MPEG-TS**, notamment le profil Android TV testé. Sous le verrou HLS de Jellyfin, le plugin attend que les requêtes en cours soient terminées, arrête le transcodage de cette session et fait nettoyer ses segments temporaires par Jellyfin. La prochaine requête HLS recrée FFmpeg au segment demandé avec le palier inférieur. Une brève coupure est possible. Aucune commande de lecture n'est envoyée à la TV : un utilisateur qui arrête sa lecture n'est pas relancé. Le palier reste abaissé pour cette session, y compris après un déplacement dans le film, et ne descend jamais sous P1.
+
+Les flux fMP4 gardent le préréglage initial sans relance automatique : leur segment d'initialisation peut être mis en cache par le client. La télévision en direct et les flux progressifs sont également exclus de cette relance. À P1, un manque de puissance persistant reste possible ; aucun repli sur le CPU n'est effectué.
+
 ## GPU obligatoire
 
 Lorsque le plugin est actif, un décorateur du service de lancement FFmpeg refuse **tout encodage vidéo de lecture en continu non NVENC**, pour tous les clients. Les encodeurs autorisés sont `hevc_nvenc`, `h264_nvenc` et `av1_nvenc`. La copie des flux reste autorisée. Le traitement audio AAC peut utiliser le processeur.
@@ -30,7 +40,7 @@ https://raw.githubusercontent.com/Turiko313/jellyfin-plugin-transcode-fallback/m
 
 Installer **Transcode Fallback** depuis le catalogue, puis redémarrer Jellyfin. Le serveur télécharge le paquet depuis les releases GitHub ; aucun accès SMB ou identifiant GitHub n'est nécessaire.
 
-Installation manuelle possible : télécharger le ZIP de la release, extraire son contenu dans `plugins/Transcode Fallback_0.1.0.0`, puis redémarrer Jellyfin.
+Installation manuelle possible : télécharger le ZIP de la release, extraire son contenu dans `plugins/Transcode Fallback_0.2.0.0`, puis redémarrer Jellyfin.
 
 Dans Tableau de bord → Extensions → Transcode Fallback : laisser les utilisateurs et les appareils vides pour couvrir tous les comptes et toutes les TV. Conserver `Jellyfin Android TV` comme application. Le HEVC est prioritaire au premier réessai ; le dernier essai reste en H.264 pour la compatibilité.
 

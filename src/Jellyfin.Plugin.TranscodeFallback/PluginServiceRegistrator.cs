@@ -24,10 +24,16 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
             (ITranscodeManager)(core.ImplementationInstance
                 ?? core.ImplementationFactory?.Invoke(sp)
                 ?? ActivatorUtilities.CreateInstance(sp, core.ImplementationType!)));
+        serviceCollection.AddSingleton<AdaptivePresetManager>(sp => new(
+            sp.GetRequiredKeyedService<ITranscodeManager>("TranscodeFallback.Core"),
+            sp.GetRequiredService<IFallbackConfiguration>(), TimeProvider.System,
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<AdaptivePresetManager>>()));
+        serviceCollection.AddHostedService<PresetMonitorService>();
         serviceCollection.AddSingleton<ITranscodeManager>(sp => new GpuOnlyTranscodeManager(
             sp.GetRequiredKeyedService<ITranscodeManager>("TranscodeFallback.Core"),
             sp.GetRequiredService<IFallbackConfiguration>(),
-            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<GpuOnlyTranscodeManager>>()));
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<GpuOnlyTranscodeManager>>(),
+            sp.GetRequiredService<AdaptivePresetManager>()));
         serviceCollection.AddScoped<IPlaybackScope, PlaybackScope>();
         serviceCollection.AddScoped<PlaybackFallbackFilter>();
         serviceCollection.PostConfigure<MvcOptions>(options => options.Filters.Add<PlaybackFallbackFilter>());

@@ -8,6 +8,14 @@
     "category": "Playback",
     "versions": [
       {
+        "version": "0.2.0.0",
+        "changelog": "Qualité NVENC P5 ; repli automatique P4, P3, P2, P1 en cas de ralentissement durable des fichiers HLS MPEG-TS. Reprise au segment demandé, sans commande de lecture à la TV.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Turiko313/jellyfin-plugin-transcode-fallback/releases/download/v0.2.0/TranscodeFallback-0.2.0.zip",
+        "checksum": "75fb0fe6785b799dbeed78e1ed26a86a",
+        "timestamp": "2026-11-11T09:00:00Z"
+      },
+      {
         "version": "0.1.0.0",
         "changelog": "Reprise Android TV HEVC puis H.264 ; encodage vidéo NVENC obligatoire.",
         "targetAbi": "12.4.0.0",

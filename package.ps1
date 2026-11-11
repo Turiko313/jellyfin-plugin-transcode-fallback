@@ -13,6 +13,11 @@ try {
     $packagePath = Join-Path $PSScriptRoot "artifacts/TranscodeFallback-$releaseVersion.zip"
     New-Item -ItemType Directory -Path (Join-Path $PSScriptRoot 'artifacts') -Force | Out-Null
     Compress-Archive -LiteralPath 'src/Jellyfin.Plugin.TranscodeFallback/bin/Release/net10.0/Jellyfin.Plugin.TranscodeFallback.dll','meta.json' -DestinationPath $packagePath -Force
+    $previousVersions = @()
+    if (Test-Path -LiteralPath 'manifest.json') {
+        $previous = Get-Content -LiteralPath 'manifest.json' -Raw | ConvertFrom-Json
+        $previousVersions = @($previous | Where-Object { $_.guid -eq $metadata.guid } | ForEach-Object { $_.versions } | Where-Object { $_.version -ne $metadata.version })
+    }
     $entry = [ordered]@{
         guid = $metadata.guid
         name = $metadata.name
@@ -27,7 +32,7 @@ try {
             sourceUrl = "https://github.com/Turiko313/jellyfin-plugin-transcode-fallback/releases/download/v$releaseVersion/TranscodeFallback-$releaseVersion.zip"
             checksum = (Get-FileHash -Algorithm MD5 -LiteralPath $packagePath).Hash.ToLowerInvariant()
             timestamp = $metadata.timestamp
-        })
+        }) + $previousVersions
     }
     [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'manifest.json'), (ConvertTo-Json -InputObject @($entry) -Depth 6) + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
     Write-Output "Paquet : $packagePath"
