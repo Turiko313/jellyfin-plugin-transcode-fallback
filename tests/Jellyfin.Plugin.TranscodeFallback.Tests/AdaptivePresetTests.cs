@@ -13,6 +13,19 @@ namespace Jellyfin.Plugin.TranscodeFallback.Tests;
 
 public class AdaptivePresetTests
 {
+    [Fact]
+    public void RepeatedPresetChangesPreserveQuotedInputAndAvoidAccumulation()
+    {
+        var current = Arguments;
+        for (var pass = 0; pass < 50; pass++)
+        {
+            var level = 1 + pass % 5;
+            current = NvencPresetArguments.WithPreset(current, level);
+            Assert.Equal(Arguments.Replace("hevc_nvenc -preset p1", $"hevc_nvenc -preset p{level}"), current);
+            GpuCommandGuard.Validate(current);
+        }
+    }
+
     private sealed class Clock : TimeProvider
     {
         private DateTimeOffset now = DateTimeOffset.UnixEpoch;

@@ -2,7 +2,7 @@ name: Build and test
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'codex/ci-robustesse-*']
   pull_request:
 
 permissions:
