@@ -8,6 +8,14 @@
     "category": "Playback",
     "versions": [
       {
+        "version": "0.2.2.0",
+        "changelog": "Reconnaissance de Jellyfin for Android TV 0.20.2 et de Jellyfin Android TV, y compris avec la configuration existante. Les restrictions par utilisateur et par appareil restent inchangées.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Turiko313/jellyfin-plugin-transcode-fallback/releases/download/v0.2.2/TranscodeFallback-0.2.2.zip",
+        "checksum": "5894737e706a7525428c81d8dc84a508",
+        "timestamp": "2026-12-20T22:28:09Z"
+      },
+      {
         "version": "0.2.1.0",
         "changelog": "Respect des exclusions de codecs, des combinaisons vidéo et AAC et des limites mono. Préservation des réglages et des flux HLS en cas d’options contradictoires.",
         "targetAbi": "12.4.0.0",
