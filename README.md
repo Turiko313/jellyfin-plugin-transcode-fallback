@@ -5,10 +5,12 @@ Plugin expérimental pour Jellyfin 12.4 et NVIDIA NVENC. Il intervient sur les n
 ## Comportement
 
 1. Premier essai : comportement normal de Jellyfin, lecture directe possible.
-2. Après une erreur, Android TV demande une nouvelle lecture avec `EnableDirectPlay=false` : réencodage vidéo complet HEVC NVENC et audio AAC, si le client annonce le HEVC et si le GPU peut l'encoder. Sinon, H.264 NVENC.
-3. Après une autre erreur, Android TV désactive aussi `EnableDirectStream` : réencodage H.264 NVENC et AAC stéréo.
+2. Après une erreur, Android TV envoie une nouvelle demande avec `EnableDirectPlay=false`. Le plugin privilégie HEVC NVENC avec audio AAC lorsque le profil et le GPU le permettent, puis H.264 NVENC avec AAC si cette combinaison est compatible.
+3. Si Android TV désactive également `EnableDirectStream`, le plugin tente H.264 NVENC avec AAC sur deux canaux au maximum. Une limite mono reste prioritaire.
 
 Les indicateurs de nouvelle tentative sont ceux de Jellyfin Android TV 0.19.10. Le plugin ne reçoit pas lui-même l'erreur du téléviseur : il adapte la nouvelle requête émise par l'application. Un autre client qui ne réessaie pas ne bénéficie pas automatiquement de cette reprise. La lecture de fichiers vidéo est couverte ; la télévision en direct et les ISO sont exclus de l'adaptation.
+
+Depuis **0.2.1**, une reprise ne sélectionne que les couples vidéo et AAC compatibles avec le profil de lecture, en tenant compte des exclusions explicites de codecs. Si aucun couple ne convient, le plugin laisse Jellyfin traiter la demande sans imposer de profil. Les options de codec vidéo contradictoires dans les commandes FFmpeg empêchent le changement de préréglage. Des options de format ou de segmentation HLS ambiguës empêchent la relance automatique.
 
 Le profil du client est cloné pour chaque requête. Les droits de l'utilisateur, les limites de débit et l'autorisation de transcoder restent contrôlés par Jellyfin. Les deux copies de flux sont désactivées pendant la reprise : un simple remux du fichier défaillant ne suffit plus.
 
@@ -40,7 +42,7 @@ https://raw.githubusercontent.com/Turiko313/jellyfin-plugin-transcode-fallback/m
 
 Installer **Transcode Fallback** depuis le catalogue, puis redémarrer Jellyfin. Le serveur télécharge le paquet depuis les releases GitHub ; aucun accès SMB ou identifiant GitHub n'est nécessaire.
 
-Installation manuelle possible : télécharger le ZIP de la release, extraire son contenu dans `plugins/Transcode Fallback_0.2.0.0`, puis redémarrer Jellyfin.
+Pour installer manuellement la version 0.2.1, téléchargez [le ZIP du plugin](https://github.com/Turiko313/jellyfin-plugin-transcode-fallback/releases/download/v0.2.1/TranscodeFallback-0.2.1.zip), extrayez la DLL et `meta.json` dans `plugins/Transcode Fallback_0.2.1.0`, puis redémarrez Jellyfin en dehors des lectures en cours.
 
 Dans Tableau de bord → Extensions → Transcode Fallback : laisser les utilisateurs et les appareils vides pour couvrir tous les comptes et toutes les TV. Conserver `Jellyfin Android TV` comme application. Le HEVC est prioritaire au premier réessai ; le dernier essai reste en H.264 pour la compatibilité.
 
