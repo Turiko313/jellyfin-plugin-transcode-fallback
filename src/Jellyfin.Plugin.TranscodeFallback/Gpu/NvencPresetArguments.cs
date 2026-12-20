@@ -4,23 +4,36 @@ public static class NvencPresetArguments
 {
     private sealed record Argument(string Value, int Start, int Length);
 
-    public static string? GetEncoder(string command) => OutputArguments(command)
-        .Select((arg, i) => (arg, i)).Where(x => IsVideoCodec(x.arg.Value))
-        .Select(x => OutputArguments(command).ElementAtOrDefault(x.i + 1)?.Value)
-        .FirstOrDefault(value => value is "hevc_nvenc" or "h264_nvenc" or "av1_nvenc");
+    public static string? GetEncoder(string command) => GetEncoder(OutputArguments(command));
+
+    private static string? GetEncoder(List<Argument> args)
+    {
+        // Do not adapt ambiguous outputs, including NVENC overridden by stream copy.
+        var index = args.FindIndex(a => IsVideoCodec(a.Value));
+        if (index < 0 || index + 1 >= args.Count || args.FindLastIndex(a => IsVideoCodec(a.Value)) != index)
+            return null;
+        var value = args[index + 1].Value;
+        return value is "hevc_nvenc" or "h264_nvenc" or "av1_nvenc" ? value : null;
+    }
 
     public static bool IsMpegTsHls(string command)
     {
         var args = OutputArguments(command);
-        return args.Zip(args.Skip(1)).Any(pair => pair.First.Value == "-hls_segment_type" && pair.Second.Value == "mpegts")
-            && args.Zip(args.Skip(1)).Any(pair => pair.First.Value == "-f" && pair.Second.Value == "hls");
+        bool SingleOption(string name, string expected)
+        {
+            var index = args.FindIndex(a => a.Value == name);
+            return index >= 0 && index + 1 < args.Count && args[index + 1].Value == expected
+                && args.FindLastIndex(a => a.Value == name) == index;
+        }
+
+        return SingleOption("-f", "hls") && SingleOption("-hls_segment_type", "mpegts");
     }
 
     public static string WithPreset(string command, int level)
     {
         if (level is < 1 or > 5) throw new ArgumentOutOfRangeException(nameof(level));
         var args = OutputArguments(command);
-        if (GetEncoder(command) is null) return command;
+        if (GetEncoder(args) is null) return command;
         var values = args.Select((a, i) => (a, i))
             .Where(x => x.a.Value is "-preset" or "-preset:v" or "-preset:v:0")
             .Select(x => x.i + 1 < args.Count ? args[x.i + 1] : throw new InvalidOperationException("Missing NVENC preset."))

@@ -8,17 +8,30 @@ internal static class FallbackProfile
     public static DeviceProfile? Build(DeviceProfile source, bool preferHevc, bool downmix, out string codec)
     {
         var streaming = source.TranscodingProfiles.Where(p =>
-            p.Type == DlnaProfileType.Video && p.Context == EncodingContext.Streaming).ToArray();
-        codec = preferHevc && streaming.Any(p => ContainsCodec(p.VideoCodec, "hevc")) ? "hevc" : "h264";
+            p.Type == DlnaProfileType.Video && p.Context == EncodingContext.Streaming
+            && ContainsCodec(p.AudioCodec, "aac")).ToArray();
+
+        // Android TV may still list H.264 in HLS when its AVC decoder is unavailable.
+        // Leave conditional constraints to Jellyfin, which has the actual stream metadata.
+        bool Supports(TranscodingProfile p, string video) =>
+            ContainsCodec(p.VideoCodec, video) && !source.CodecProfiles.Any(rule =>
+                rule.Type == CodecType.Video && rule.ApplyConditions.Length == 0
+                && rule.ContainsAnyCodec(video, p.Container, p.Protocol == MediaStreamProtocol.hls)
+                && rule.Conditions.Any(c => c.Property == ProfileConditionValue.VideoProfile
+                    && c.Condition == ProfileConditionType.Equals
+                    && string.Equals(c.Value, "none", StringComparison.OrdinalIgnoreCase)));
+
+        codec = preferHevc && streaming.Any(p => Supports(p, "hevc")) ? "hevc" : "h264";
         var selectedCodec = codec;
-        var profiles = streaming.Where(p => ContainsCodec(p.VideoCodec, selectedCodec)).Select(p =>
+        var profiles = streaming.Where(p => Supports(p, selectedCodec)).Select(p =>
         {
             var copy = new TranscodingProfile(p)
             {
                 VideoCodec = selectedCodec,
                 AudioCodec = "aac"
             };
-            if (downmix) copy.MaxAudioChannels = "2";
+            if (downmix)
+                copy.MaxAudioChannels = int.TryParse(p.MaxAudioChannels, out var channels) && channels == 1 ? "1" : "2";
             return copy;
         }).ToArray();
 

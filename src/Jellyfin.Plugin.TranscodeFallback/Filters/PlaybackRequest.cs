@@ -74,8 +74,11 @@ internal sealed class PlaybackRequest
 
         if (downmix)
         {
-            properties["MaxAudioChannels"].SetValue(dto, 2);
-            if (context.ActionArguments.ContainsKey("maxAudioChannels")) context.ActionArguments["maxAudioChannels"] = 2;
+            var property = properties["MaxAudioChannels"];
+            var hasQuery = context.ActionArguments.TryGetValue("maxAudioChannels", out var query);
+            var limit = property.GetValue(dto) is 1 || query is 1 ? 1 : 2;
+            property.SetValue(dto, limit);
+            if (hasQuery) context.ActionArguments["maxAudioChannels"] = limit;
         }
     }
 }
