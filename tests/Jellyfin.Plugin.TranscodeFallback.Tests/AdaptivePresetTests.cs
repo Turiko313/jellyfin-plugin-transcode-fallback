@@ -45,6 +45,24 @@ public class AdaptivePresetTests
         Assert.True(NvencPresetArguments.IsMpegTsHls(result));
     }
 
+    [Theory]
+    [InlineData("-hls_segment_type fmp4")]
+    [InlineData("-f mp4")]
+    public void AmbiguousOutputDoesNotEnableHlsRestart(string extra)
+    {
+        var command = Arguments.Replace("mpegts", $"mpegts {extra}");
+        Assert.False(NvencPresetArguments.IsMpegTsHls(command));
+    }
+
+    [Fact]
+    public void CopyOverridingNvencCannotTriggerPresetChanges()
+    {
+        const string command = "-i in.mkv -c:v h264_nvenc -c:v:0 copy -f hls -hls_segment_type mpegts out.m3u8";
+        GpuCommandGuard.Validate(command);
+        Assert.Null(NvencPresetArguments.GetEncoder(command));
+        Assert.Equal(command, NvencPresetArguments.WithPreset(command, 5));
+    }
+
     [Fact]
     public void AddsMissingPresetAndLeavesRemuxAlone()
     {

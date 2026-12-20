@@ -101,6 +101,98 @@ public class FallbackTests
     }
 
     [Fact]
+    public async Task RetryRequiresAnAdvertisedVideoAndAacPair()
+    {
+        var s = new Setup();
+        var original = s.Dto.DeviceProfile!;
+        var hevc = original.TranscodingProfiles[0];
+        hevc.VideoCodec = "hevc";
+        hevc.AudioCodec = "ac3";
+        original.TranscodingProfiles = [hevc, new TranscodingProfile(hevc) { VideoCodec = "h264", AudioCodec = "mp3, AAC" }];
+        await s.Run();
+        var selected = Assert.Single(s.Dto.DeviceProfile!.TranscodingProfiles);
+        Assert.Equal("h264", selected.VideoCodec);
+        Assert.Equal("aac", selected.AudioCodec);
+        Assert.Equal("ac3", hevc.AudioCodec);
+        Assert.Equal(1, s.Calls);
+    }
+
+    [Theory]
+    [InlineData("ac3")]
+    [InlineData("")]
+    public async Task MissingAacLeavesPlaybackToJellyfin(string audio)
+    {
+        var s = new Setup();
+        var original = s.Dto.DeviceProfile!;
+        original.TranscodingProfiles[0].AudioCodec = audio;
+        await s.Run();
+        Assert.Same(original, s.Dto.DeviceProfile);
+        Assert.True(s.Dto.AllowVideoStreamCopy);
+        Assert.Null(s.Context.Result);
+        Assert.Equal(1, s.Calls);
+    }
+
+    [Theory]
+    [InlineData("hevc", false, null, false, "h264")]
+    [InlineData("h264", true, null, false, null)]
+    [InlineData("hevc", false, "mkv", false, "hevc")]
+    [InlineData("hevc", false, null, true, "hevc")]
+    public async Task RespectsExplicitAndroidTvCodecExclusions(string codec, bool final, string? container, bool conditional, string? expected)
+    {
+        var s = new Setup();
+        s.Dto.EnableDirectStream = !final;
+        var original = s.Dto.DeviceProfile!;
+        original.CodecProfiles = [new CodecProfile
+        {
+            Type = CodecType.Video, Codec = codec, Container = container,
+            Conditions = [new ProfileCondition(ProfileConditionType.Equals, ProfileConditionValue.VideoProfile, "none")],
+            ApplyConditions = conditional ? [new ProfileCondition(ProfileConditionType.Equals, ProfileConditionValue.VideoProfile, "high")] : []
+        }];
+        await s.Run();
+        Assert.Equal(1, s.Calls);
+        if (expected is null)
+        {
+            Assert.Same(original, s.Dto.DeviceProfile);
+            Assert.True(s.Dto.AllowVideoStreamCopy);
+            Assert.Null(s.Dto.MaxAudioChannels);
+        }
+        else
+        {
+            Assert.Equal(expected, Assert.Single(s.Dto.DeviceProfile!.TranscodingProfiles).VideoCodec);
+        }
+    }
+
+    [Theory]
+    [InlineData(1, 6)]
+    [InlineData(6, 1)]
+    [InlineData(null, 1)]
+    public async Task StereoDownmixPreservesMonoLimits(int? body, int query)
+    {
+        var s = new Setup();
+        s.Dto.EnableDirectStream = false;
+        s.Dto.MaxAudioChannels = body;
+        s.Context.ActionArguments["maxAudioChannels"] = query;
+        var original = s.Dto.DeviceProfile!;
+        original.TranscodingProfiles[0].MaxAudioChannels = "1";
+        await s.Run();
+        Assert.Equal(1, s.Dto.MaxAudioChannels);
+        Assert.Equal(1, s.Context.ActionArguments["maxAudioChannels"]);
+        Assert.Equal("1", Assert.Single(s.Dto.DeviceProfile!.TranscodingProfiles).MaxAudioChannels);
+        Assert.NotSame(original, s.Dto.DeviceProfile);
+    }
+
+    [Fact]
+    public async Task FinalRetryDoesNotRaiseProfileOnlyMonoLimit()
+    {
+        var s = new Setup();
+        s.Dto.EnableDirectStream = false;
+        s.Dto.DeviceProfile!.TranscodingProfiles[0].MaxAudioChannels = "1";
+        await s.Run();
+        Assert.Equal("1", Assert.Single(s.Dto.DeviceProfile!.TranscodingProfiles).MaxAudioChannels);
+        Assert.False(s.Dto.AllowVideoStreamCopy);
+    }
+
+    [Fact]
     public async Task FinalRetryUsesH264AndStereo()
     {
         var s = new Setup(); s.Dto.EnableDirectStream = false;
