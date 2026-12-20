@@ -9,8 +9,10 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     // Empty means every authenticated user. This never grants playback permissions.
     public string[] AllowedUserNames { get; set; } = [];
 
-    // Retry flags below are verified for this client. Other clients have different semantics.
-    public string[] AllowedClientNames { get; set; } = ["Jellyfin Android TV"];
+    internal const string LegacyAndroidTv = "Jellyfin Android TV";
+    internal const string AndroidTv = "Jellyfin for Android TV";
+
+    public string[] AllowedClientNames { get; set; } = [LegacyAndroidTv, AndroidTv];
 
     public string[] AllowedDeviceIds { get; set; } = [];
 

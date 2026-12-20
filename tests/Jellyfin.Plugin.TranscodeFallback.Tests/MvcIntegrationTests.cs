@@ -16,12 +16,17 @@ namespace Jellyfin.Plugin.TranscodeFallback.Tests;
 public class MvcIntegrationTests
 {
     [Theory]
-    [InlineData(true, true, "hevc,h264", true)]
-    [InlineData(false, true, "hevc", false)]
-    [InlineData(false, false, "h264", false)]
-    public async Task RunsThroughRealMvcBinding(bool direct, bool stream, string codec, bool copy)
+    [InlineData("Jellyfin Android TV", true, true, "hevc,h264", true)]
+    [InlineData("Jellyfin Android TV", false, true, "hevc", false)]
+    [InlineData("Jellyfin Android TV", false, false, "h264", false)]
+    [InlineData("Jellyfin for Android TV", true, true, "hevc,h264", true)]
+    [InlineData("Jellyfin for Android TV", false, true, "hevc", false)]
+    [InlineData("Jellyfin for Android TV", false, false, "h264", false)]
+    public async Task RunsThroughRealMvcBinding(string clientName, bool direct, bool stream, string codec, bool copy)
     {
-        var config = new Mock<IFallbackConfiguration>(); config.SetupGet(c => c.Current).Returns(new PluginConfiguration());
+        // Simulate the saved configuration of an existing 0.2.1 installation.
+        var config = new Mock<IFallbackConfiguration>();
+        config.SetupGet(c => c.Current).Returns(new PluginConfiguration { AllowedClientNames = ["Jellyfin Android TV"] });
         var scope = new Mock<IPlaybackScope>(); scope.Setup(s => s.GetUserName(It.IsAny<Guid>())).Returns("Any user");
         scope.Setup(s => s.IsOnDemandVideo(It.IsAny<Guid>())).Returns(true);
         var gpu = new Mock<INvencAvailability>(); gpu.Setup(g => g.CanEncode(It.IsAny<string>())).Returns(true);
@@ -38,7 +43,7 @@ public class MvcIntegrationTests
                 http.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
                 {
                     new Claim("Jellyfin-UserId", Guid.NewGuid().ToString()),
-                    new Claim("Jellyfin-Client", "Jellyfin Android TV")
+                    new Claim("Jellyfin-Client", clientName)
                 }, "test"));
                 await next();
             });

@@ -73,6 +73,21 @@ public class FallbackTests
     };
 
     [Theory]
+    [InlineData("Jellyfin for Android TV", "JELLYFIN ANDROID TV", true)]
+    [InlineData("Jellyfin Android TV", "jellyfin for android tv", true)]
+    [InlineData("Jellyfin Android TV", "Jellyfin for Android TV Beta", false)]
+    [InlineData("Jellyfin Web", "Jellyfin for Android TV", false)]
+    [InlineData("Other TV", "Other TV", true)]
+    public async Task MatchesOnlyExactNamesAndTheTwoAndroidTvAliases(string allowed, string client, bool expected)
+    {
+        var s = new Setup(client: client);
+        s.Config.AllowedClientNames = [allowed];
+        await s.Run();
+        Assert.Equal(!expected, s.Dto.AllowVideoStreamCopy);
+        Assert.Equal(1, s.Calls);
+    }
+
+    [Theory]
     [InlineData("Utilisateur 1")]
     [InlineData("Utilisateur 2")]
     [InlineData("Nouvel utilisateur")]

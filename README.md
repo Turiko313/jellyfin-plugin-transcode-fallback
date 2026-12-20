@@ -8,7 +8,9 @@ Plugin expérimental pour Jellyfin 12.4 et NVIDIA NVENC. Il intervient sur les n
 2. Après une erreur, Android TV envoie une nouvelle demande avec `EnableDirectPlay=false`. Le plugin privilégie HEVC NVENC avec audio AAC lorsque le profil et le GPU le permettent, puis H.264 NVENC avec AAC si cette combinaison est compatible.
 3. Si Android TV désactive également `EnableDirectStream`, le plugin tente H.264 NVENC avec AAC sur deux canaux au maximum. Une limite mono reste prioritaire.
 
-Les indicateurs de nouvelle tentative sont ceux de Jellyfin Android TV 0.19.10. Le plugin ne reçoit pas lui-même l'erreur du téléviseur : il adapte la nouvelle requête émise par l'application. Un autre client qui ne réessaie pas ne bénéficie pas automatiquement de cette reprise. La lecture de fichiers vidéo est couverte ; la télévision en direct et les ISO sont exclus de l'adaptation.
+Les indicateurs de nouvelle tentative sont ceux de Jellyfin Android TV 0.19.10 et 0.20.2. Le plugin ne reçoit pas lui-même l'erreur du téléviseur : il adapte la nouvelle requête émise par l'application. Un autre client qui ne réessaie pas ne bénéficie pas automatiquement de cette reprise. La lecture de fichiers vidéo est couverte ; la télévision en direct et les ISO sont exclus de l'adaptation.
+
+Depuis **0.2.2**, le filtre reconnaît `Jellyfin for Android TV` et `Jellyfin Android TV` comme deux noms de la même application. Les installations qui ont enregistré un seul de ces noms bénéficient automatiquement de la correction. Les autres noms doivent toujours correspondre exactement, sans distinction de casse.
 
 Depuis **0.2.1**, une reprise ne sélectionne que les couples vidéo et AAC compatibles avec le profil de lecture, en tenant compte des exclusions explicites de codecs. Si aucun couple ne convient, le plugin laisse Jellyfin traiter la demande sans imposer de profil. Les options de codec vidéo contradictoires dans les commandes FFmpeg empêchent le changement de préréglage. Des options de format ou de segmentation HLS ambiguës empêchent la relance automatique.
 
@@ -42,9 +44,9 @@ https://raw.githubusercontent.com/Turiko313/jellyfin-plugin-transcode-fallback/m
 
 Installer **Transcode Fallback** depuis le catalogue, puis redémarrer Jellyfin. Le serveur télécharge le paquet depuis les releases GitHub ; aucun accès SMB ou identifiant GitHub n'est nécessaire.
 
-Pour installer manuellement la version 0.2.1, téléchargez [le ZIP du plugin](https://github.com/Turiko313/jellyfin-plugin-transcode-fallback/releases/download/v0.2.1/TranscodeFallback-0.2.1.zip), extrayez la DLL et `meta.json` dans `plugins/Transcode Fallback_0.2.1.0`, puis redémarrez Jellyfin en dehors des lectures en cours.
+Pour installer manuellement la version 0.2.2, téléchargez [le ZIP du plugin](https://github.com/Turiko313/jellyfin-plugin-transcode-fallback/releases/download/v0.2.2/TranscodeFallback-0.2.2.zip), extrayez la DLL et `meta.json` dans `plugins/Transcode Fallback_0.2.2.0`, puis redémarrez Jellyfin en dehors des lectures en cours.
 
-Dans Tableau de bord → Extensions → Transcode Fallback : laisser les utilisateurs et les appareils vides pour couvrir tous les comptes et toutes les TV. Conserver `Jellyfin Android TV` comme application. Le HEVC est prioritaire au premier réessai ; le dernier essai reste en H.264 pour la compatibilité.
+Dans Tableau de bord → Extensions → Transcode Fallback : laisser les utilisateurs et les appareils vides pour couvrir tous les comptes et toutes les TV. Conserver au moins un des deux noms Android TV. Le HEVC est prioritaire au premier réessai ; le dernier essai reste en H.264 pour la compatibilité.
 
 La désactivation dans cette page supprime aussi le garde-fou NVENC. Pour désinstaller, utiliser le gestionnaire d'extensions puis redémarrer Jellyfin. Aucune vidéo n'est modifiée.
 
@@ -63,6 +65,7 @@ La vérification finale sur un appareil Android TV reste nécessaire : une repri
 
 ## Sources du contrat
 
+- [Reprises Android TV 0.20.2](https://github.com/jellyfin/jellyfin-androidtv/blob/v0.20.2/app/src/main/java/org/jellyfin/androidtv/ui/playback/PlaybackController.java)
 - [Reprises Android TV 0.19.10](https://github.com/jellyfin/jellyfin-androidtv/blob/v0.19.10/app/src/main/java/org/jellyfin/androidtv/ui/playback/PlaybackController.java)
 - [Paramètres de lecture Android TV](https://github.com/jellyfin/jellyfin-androidtv/blob/v0.19.10/app/src/main/java/org/jellyfin/androidtv/ui/playback/PlaybackManager.kt)
 - [Contrôleur PlaybackInfo Jellyfin v12.4](https://github.com/jellyfin/jellyfin/blob/v12.4/Jellyfin.Api/Controllers/MediaInfoController.cs)

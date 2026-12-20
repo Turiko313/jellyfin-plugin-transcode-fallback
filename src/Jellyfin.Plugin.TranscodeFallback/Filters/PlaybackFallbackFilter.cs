@@ -1,3 +1,4 @@
+using Jellyfin.Plugin.TranscodeFallback.Configuration;
 using System.Security.Claims;
 using Jellyfin.Plugin.TranscodeFallback.Gpu;
 using Microsoft.AspNetCore.Http;
@@ -43,7 +44,7 @@ public sealed class PlaybackFallbackFilter(
         if (user.Identity?.IsAuthenticated != true
             || !Guid.TryParse(Claim(user, "Jellyfin-UserId"), out var userId) || userId == Guid.Empty
             || config.AllowedClientNames is not { Length: > 0 }
-            || !Matches(config.AllowedClientNames, Claim(user, "Jellyfin-Client"))
+            || !MatchesClient(config.AllowedClientNames, Claim(user, "Jellyfin-Client"))
             || !Matches(config.AllowedDeviceIds, Claim(user, "Jellyfin-DeviceId")))
             return;
 
@@ -58,7 +59,7 @@ public sealed class PlaybackFallbackFilter(
             || request.Flag("EnableDirectPlay") != false || request.Flag("EnableTranscoding") == false)
             return;
 
-        // Android TV 0.19.10: retry 1 disables direct play; retry 2 also disables direct stream.
+        // Android TV 0.19.10 and 0.20.2: retry 1 disables direct play; retry 2 also disables direct stream.
         // No stop-time heuristics, polling, cached failures, persistent blacklists or client commands.
         var finalRetry = request.Flag("EnableDirectStream") == false;
         var downmix = finalRetry && config.DownmixOnFinalRetry;
@@ -86,6 +87,17 @@ public sealed class PlaybackFallbackFilter(
 
     private static string? Claim(ClaimsPrincipal user, string type) => user.Claims
         .FirstOrDefault(c => string.Equals(c.Type, type, StringComparison.OrdinalIgnoreCase))?.Value;
+
+    // Existing installations may have saved only the former name. Keep the
+    // equivalence specific to the client claim, never to users or device IDs.
+    private static bool MatchesClient(string[] allowed, string? actual)
+    {
+        static bool IsAndroidTv(string? name) =>
+            string.Equals(name, PluginConfiguration.LegacyAndroidTv, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, PluginConfiguration.AndroidTv, StringComparison.OrdinalIgnoreCase);
+
+        return Matches(allowed, actual) || (IsAndroidTv(actual) && allowed.Any(IsAndroidTv));
+    }
 
     private static bool Matches(string[]? values, string? actual) =>
         values is not null && (values.Length == 0 || (actual is not null && values.Contains(actual, StringComparer.OrdinalIgnoreCase)));
